@@ -13,6 +13,7 @@ import uuid
 import base64
 import shutil
 import threading
+from urllib.parse import parse_qs, urlencode
 
 if hasattr(sys.stdout, "reconfigure"):
     try:
@@ -35,6 +36,37 @@ app = Flask(
     template_folder=os.path.join(BASE_DIR, "templates"),
     static_folder=os.path.join(BASE_DIR, "static"),
 )
+
+
+class VercelPathMiddleware:
+    """Restores original request path when Vercel rewrites routes to /api/index."""
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        raw_qs = environ.get("QUERY_STRING", "")
+        params = parse_qs(raw_qs, keep_blank_values=True)
+        rewritten_path = params.pop("__vercel_path", [None])[0]
+
+        if rewritten_path is not None:
+            if not rewritten_path.startswith("/"):
+                rewritten_path = "/" + rewritten_path
+            environ["PATH_INFO"] = rewritten_path
+            environ["QUERY_STRING"] = urlencode(params, doseq=True)
+        elif environ.get("PATH_INFO", "") in ("/api/index", "/api/index/"):
+            orig = (
+                environ.get("HTTP_X_VERCEL_FORWARDED_PATH")
+                or environ.get("HTTP_X_ORIGINAL_URL")
+                or environ.get("HTTP_X_FORWARDED_URI")
+                or "/"
+            )
+            environ["PATH_INFO"] = orig.split("?", 1)[0] or "/"
+
+        return self.wsgi_app(environ, start_response)
+
+
+app.wsgi_app = VercelPathMiddleware(app.wsgi_app)
 DOWNLOADS_DIR = (
     os.path.join("/tmp", "downloads")
     if IS_VERCEL
