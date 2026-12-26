@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>yt2mp3 - Fast YouTube to MP3 Audio Converter</title>
+    <meta name="description" content="High-performance, local YouTube to MP3 audio converter powered by yt-dlp and FFmpeg. Extract high-bitrate MP3 audio with ease.">
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-brands fa-youtube"></i>
+                    <i class="fa-solid fa-bolt badge-bolt"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>yt2mp3 <span class="version-tag">v2.0</span></h1>
+                    <p class="subtitle">High-Fidelity YouTube Audio Extractor & MP3 Converter</p>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge badge-engine"><i class="fa-solid fa-microchip"></i> yt-dlp 2026.7.4</span>
+                <span class="badge badge-ffmpeg"><i class="fa-solid fa-music"></i> FFmpeg 7.x</span>
+            </div>
+        </header>
+
+        <!-- Main Converter Card -->
+        <main class="converter-card glass-panel">
+            <div class="card-glow"></div>
+            
+            <section class="input-section">
+                <label for="videoUrl" class="section-label">
+                    <i class="fa-solid fa-link"></i> YouTube Video or Shorts URL
+                </label>
+                <div class="input-wrapper">
+                    <div class="input-icon">
+                        <i class="fa-brands fa-youtube"></i>
+                    </div>
+                    <input 
+                        type="url" 
+                        id="videoUrl" 
+                        placeholder="https://www.youtube.com/watch?v=... or youtu.be/..." 
+                        autocomplete="off" 
+                        spellcheck="false"
+                        required
+                    >
+                    <button type="button" id="pasteBtn" class="btn-paste" title="Paste from clipboard">
+                        <i class="fa-regular fa-clipboard"></i> Paste
+                    </button>
+                    <button type="button" id="clearBtn" class="btn-clear hidden" title="Clear input">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="urlValidationMsg" class="validation-msg hidden"></div>
+            </section>
+
+            <!-- Video Info Preview (appears once valid URL typed/pasted) -->
+            <div id="videoPreview" class="video-preview hidden">
+                <div class="preview-thumb-wrapper">
+                    <img id="previewThumbnail" src="" alt="Thumbnail" class="preview-thumbnail">
+                    <span id="previewDuration" class="preview-duration">00:00</span>
+                </div>
+                <div class="preview-info">
+                    <h3 id="previewTitle" class="preview-title">Video Title</h3>
+                    <p id="previewAuthor" class="preview-author"><i class="fa-solid fa-circle-user"></i> Channel Name</p>
+                </div>
+            </div>
+
+            <!-- Settings: Quality Bitrate -->
+            <section class="settings-section">
+                <label class="section-label">
+                    <i class="fa-solid fa-sliders"></i> Output Audio Quality (Bitrate)
+                </label>
+                <div class="quality-selector">
+                    <label class="quality-pill">
+                        <input type="radio" name="quality" value="128">
+                        <div class="pill-card">
+                            <span class="bitrate">128 kbps</span>
+                            <span class="desc">Standard (Smallest)</span>
+                        </div>
+                    </label>
+                    <label class="quality-pill">
+                        <input type="radio" name="quality" value="192" checked>
+                        <div class="pill-card highlight">
+                            <div class="pill-recommended">Recommended</div>
+                            <span class="bitrate">192 kbps</span>
+                            <span class="desc">High Quality</span>
+                        </div>
+                    </label>
+                    <label class="quality-pill">
+                        <input type="radio" name="quality" value="320">
+                        <div class="pill-card">
+                            <span class="bitrate">320 kbps</span>
+                            <span class="desc">Audiophile (Maximum)</span>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Action Button -->
+            <div class="action-section">
+                <button type="button" id="convertBtn" class="btn-primary">
+                    <span class="btn-text"><i class="fa-solid fa-bolt-lightning"></i> Convert to MP3</span>
+                    <div class="btn-spinner hidden"><i class="fa-solid fa-circle-notch fa-spin"></i></div>
+                </button>
+            </div>
+
+            <!-- Conversion Progress Panel -->
+            <div id="progressPanel" class="progress-panel hidden">
+                <div class="progress-header">
+                    <span id="progressStatus" class="progress-status"><i class="fa-solid fa-spinner fa-spin"></i> Initializing...</span>
+                    <span id="progressPercent" class="progress-percent">0%</span>
+                </div>
+                <div class="progress-bar-track">
+                    <div id="progressBar" class="progress-bar-fill" style="width: 0%;"></div>
+                </div>
+                <div class="progress-metrics">
+                    <span id="metricSpeed"><i class="fa-solid fa-gauge-high"></i> Speed: --</span>
+                    <span id="metricEta"><i class="fa-solid fa-hourglass-half"></i> ETA: --</span>
+                </div>
+            </div>
+
+            <!-- Result Card -->
+            <div id="resultCard" class="result-card hidden">
+                <div class="result-badge"><i class="fa-solid fa-circle-check"></i> Conversion Completed</div>
+                <h3 id="resultTitle" class="result-title">Title of Audio</h3>
+                <div class="result-meta">
+                    <span id="resultSize"><i class="fa-solid fa-file-audio"></i> 0.0 MB</span>
+                    <span id="resultBitrate"><i class="fa-solid fa-wave-square"></i> 192 kbps</span>
+                </div>
+                <div class="audio-player-wrapper">
+                    <audio id="audioPlayer" controls preload="none">
+                        <source id="audioSource" src="" type="audio/mpeg">
+                        Your browser does not support audio playback.
+                    </audio>
+                </div>
+                <div class="result-actions">
+                    <a id="downloadLink" href="#" class="btn-download" download>
+                        <i class="fa-solid fa-download"></i> Download MP3
+                    </a>
+                </div>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="errorBanner" class="error-banner hidden">
+                <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                <div class="error-content">
+                    <div class="error-title">Conversion Failed</div>
+                    <div id="errorMessage" class="error-text">An error occurred while processing the video.</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Library Section: Recent Downloads -->
+        <section class="library-section glass-panel">
+            <div class="library-header">
+                <h2><i class="fa-solid fa-folder-open"></i> Converted Library (./downloads)</h2>
+                <button type="button" id="refreshFilesBtn" class="btn-sm" title="Refresh list">
+                    <i class="fa-solid fa-arrows-rotate"></i> Refresh
+                </button>
+            </div>
+            <div id="filesList" class="files-list">
+                <div class="loading-state"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading local downloads...</div>
+            </div>
+        </section>
+
+        <!-- CLI Quick Reference Card -->
+        <section class="cli-reference glass-panel">
+            <div class="cli-header">
+                <h2><i class="fa-solid fa-terminal"></i> Python CLI Quickstart</h2>
+                <span class="cli-tag">Local Terminal</span>
+            </div>
+            <p class="cli-desc">Prefer working in the command line? Run <code>yt2mp3.py</code> directly:</p>
+            <div class="cli-code-blocks">
+                <div class="code-box">
+                    <div class="code-title">Standard Run (192 kbps)</div>
+                    <div class="code-line">
+                        <code>python yt2mp3.py "https://www.youtube.com/watch?v=VIDEO_ID"</code>
+                        <button class="copy-code-btn" data-copy="python yt2mp3.py &quot;https://www.youtube.com/watch?v=VIDEO_ID&quot;"><i class="fa-regular fa-copy"></i></button>
+                    </div>
+                </div>
+                <div class="code-box">
+                    <div class="code-title">Custom Bitrate & Directory</div>
+                    <div class="code-line">
+                        <code>python yt2mp3.py "https://youtu.be/VIDEO_ID" --quality 320 -o ./music</code>
+                        <button class="copy-code-btn" data-copy="python yt2mp3.py &quot;https://youtu.be/VIDEO_ID&quot; --quality 320 -o ./music"><i class="fa-regular fa-copy"></i></button>
+                    </div>
+                </div>
+                <div class="code-box">
+                    <div class="code-title">Interactive Prompt Mode</div>
+                    <div class="code-line">
+                        <code>python yt2mp3.py</code>
+                        <button class="copy-code-btn" data-copy="python yt2mp3.py"><i class="fa-regular fa-copy"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p><i class="fa-solid fa-shield-halved"></i> <strong>Notice & Disclaimer:</strong> This tool is intended for personal use on content you own or have permission/rights to download (such as your own uploads, public domain, or Creative Commons audio).</p>
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
